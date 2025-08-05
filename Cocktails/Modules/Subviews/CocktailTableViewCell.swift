@@ -31,11 +31,11 @@ final class CocktailTableViewCell: UITableViewCell {
         stack.alignment = .fill
         return stack
     }()
-    private let nameLabel = UILabel.create(color: .black, font: UIFont.comic(style: .bold, size: 20))
+    private let nameLabel = UILabel.create(color: .black, font: UIFont.playWrite(size: 22))
     private let ingredientsLabel: UILabel = {
         let label = UILabel.create(
             color: .darkGray,
-            font: UIFont.comic(style: .regular, size: 12)
+            font: UIFont.comic(style: .bold, size: 12)
         )
         label.numberOfLines = 0
         label.textAlignment = .left
