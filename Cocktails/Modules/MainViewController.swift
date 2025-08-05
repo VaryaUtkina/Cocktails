@@ -42,9 +42,9 @@ final class MainViewController: UIViewController {
         super.viewDidLoad()
         
         setupUI()
-//        NetworkManager.shared.fetchCocktails { string in
-//            print("Tread: \(Thread.current). Data: \(string)")
-//        }
+        NetworkManager.shared.fetchCocktails { string in
+            print("Tread: \(Thread.current). Data: \(string)")
+        }
     }
 
 
