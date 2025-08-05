@@ -35,6 +35,9 @@ final class MainViewController: UIViewController {
         return table
     }()
     
+    // MARK: - Dependencies
+    private let networkManager: NetworkManager
+    
     // MARK: - Private Properties
     private let cocktails: [Cocktail] = Cocktail.getCocktails()
     private var filteredCocktails: [Cocktail] = []
@@ -46,21 +49,25 @@ final class MainViewController: UIViewController {
     private var isFiltering: Bool {
         return !isSearchBarEmpty
     }
-
+    
+    // MARK: - Initializers
+    init(networkManager: NetworkManager) {
+        self.networkManager = networkManager
+        super.init(nibName: nil, bundle: nil)
+    }
+    
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
     // MARK: - View Lifecycle
     override func viewDidLoad() {
         super.viewDidLoad()
         
         setupUI()
         setupSearchBar()
-        
-        let tapGesture = UITapGestureRecognizer(target: self, action: #selector(handleTap))
-        tapGesture.cancelsTouchesInView = false
-        view.addGestureRecognizer(tapGesture)
-        
-//        NetworkManager.shared.fetchCocktails { string in
-//            print("Tread: \(Thread.current). Data: \(string)")
-//        }
+        fetchCocktails()
     }
 
 
@@ -73,17 +80,21 @@ final class MainViewController: UIViewController {
         
         cocktailsTable.dataSource = self
         
+        let tapGesture = UITapGestureRecognizer(target: self, action: #selector(handleTap))
+        tapGesture.cancelsTouchesInView = false
+        view.addGestureRecognizer(tapGesture)
+        
         titleLabel.snp.makeConstraints { make in
             make.top.equalTo(view.safeAreaLayoutGuide.snp.top).inset(Drawing.topTitleInset)
             make.horizontalEdges.equalToSuperview().inset(Drawing.horizontalInset)
         }
         searchBar.snp.makeConstraints { make in
-            make.top.equalTo(titleLabel.snp.bottom).offset(Drawing.topTitleInset)
-            make.horizontalEdges.equalToSuperview().inset(Drawing.horizontalInset)
+            make.top.equalTo(titleLabel.snp.bottom)
+            make.horizontalEdges.equalToSuperview().inset(Drawing.topTitleInset)
             make.height.equalTo(Drawing.searchBarHeight)
         }
         cocktailsTable.snp.makeConstraints { make in
-            make.top.equalTo(searchBar.snp.bottom).offset(Drawing.topTitleInset)
+            make.top.equalTo(searchBar.snp.bottom)
             make.horizontalEdges.equalToSuperview().inset(Drawing.horizontalInset)
             make.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom)
         }
@@ -94,6 +105,39 @@ final class MainViewController: UIViewController {
         searchBar.placeholder = "Search cocktail"
         searchBar.searchBarStyle = .minimal
         searchBar.autocapitalizationType = .none
+        searchBar.backgroundColor = .clear
+        searchBar.backgroundImage = UIImage()
+        
+        
+        if let textField = searchBar.value(forKey: "searchField") as? UITextField {
+            textField.textColor = .darkGray
+            textField.font = UIFont.playWrite(size: 16)
+            
+            textField.attributedPlaceholder = NSAttributedString(
+                string: "Search cocktail ",
+                attributes: [.foregroundColor: UIColor.lightGray]
+            )
+            
+            if let glassIconView = textField.leftView as? UIImageView {
+                glassIconView.tintColor = .systemPink
+            }
+            textField.backgroundColor = UIColor.yellow.withAlphaComponent(0.5)
+            textField.layer.cornerRadius = 18
+            textField.layer.masksToBounds = true
+            
+            if let clearButton = textField.value(forKey: "_clearButton") as? UIButton {
+                let clearImage = UIImage(systemName: "xmark.circle.fill")?
+                    .withRenderingMode(.alwaysTemplate)
+                    .withTintColor(.systemPink)
+                clearButton.setImage(clearImage, for: .normal)
+            }
+        }
+        UITextField.appearance(whenContainedInInstancesOf: [UISearchBar.self]).tintColor = .systemPink
+        
+        UIBarButtonItem.appearance(whenContainedInInstancesOf: [UISearchBar.self]).setTitleTextAttributes(
+            [.foregroundColor: UIColor.systemPink],
+            for: .normal
+        )
     }
     
     private func filterContentForSearchText(_ searchText: String) {
@@ -101,6 +145,18 @@ final class MainViewController: UIViewController {
             return cocktail.name.lowercased().contains(searchText.lowercased())
         }
         cocktailsTable.reloadData()
+    }
+    
+    // MARK: - Network
+    func fetchCocktails() {
+        NetworkManager.shared.fetchCocktails { result in
+            switch result {
+            case .success(let string):
+                print(string)
+            case .failure(let error):
+                print(error)
+            }
+        }
     }
     
     // MARK: - Actions
