@@ -5,6 +5,8 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>PlaywriteAUNSW-Regular.ttf</string>
+		<string>ComicRelief-Bold.ttf</string>
+		<string>ComicRelief-Regular.ttf</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
