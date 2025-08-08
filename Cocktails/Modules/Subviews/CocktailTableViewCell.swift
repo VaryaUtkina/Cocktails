@@ -71,6 +71,7 @@ final class CocktailTableViewCell: UITableViewCell {
         subStack.addArrangedSubviews(ingredientsLabel, recipeLabel)
         
         recipeLabel.numberOfLines = 0
+        nameLabel.numberOfLines = 0
         
         colorView.snp.makeConstraints { make in
             make.horizontalEdges.top.equalToSuperview()

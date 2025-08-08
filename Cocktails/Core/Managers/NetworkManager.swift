@@ -1,6 +1,6 @@
 //
 //  NetworkManager.swift
-//  Quatoday
+//  Cocktails
 //
 //  Created by Варвара Уткина on 29.07.2025.
 //
@@ -10,6 +10,7 @@ import Foundation
 enum NetworkError: Error {
     case invalidURL
     case noData
+    case decodingError
     case unknown(error: Error)
 }
 
@@ -20,7 +21,7 @@ final class NetworkManager {
     private init() {}
     
     // MARK: - Public Methods
-    func fetchCocktails(completion: @escaping ((Result<String, NetworkError>) -> Void)) {
+    func fetchCocktails(completion: @escaping ((Result<[Cocktail], NetworkError>) -> Void)) {
         guard let url = URL(string: "https://api.api-ninjas.com/v1/cocktail") else {
             completion(.failure(.invalidURL))
             return
@@ -39,11 +40,12 @@ final class NetworkManager {
                 completion(.failure(.noData))
                 return
             }
-            guard let dataString = String(data: data, encoding: .utf8) else {
-                completion(.failure(.noData))
-                return
+            do {
+                let cocktails = try JSONDecoder().decode([Cocktail].self, from: data)
+                completion(.success(cocktails))
+            } catch {
+                completion(.failure(.decodingError))
             }
-            completion(.success("dataString: \(dataString)"))
         }.resume()
     }
 }

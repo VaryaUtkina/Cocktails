@@ -18,6 +18,7 @@ final class MainViewController: UIViewController {
     
     // MARK: - UI Elements
     private let searchBar = UISearchBar()
+    private let activityIndicator = UIActivityIndicatorView(style: .large)
     private let titleLabel = UILabel.create(
         text: "Cocktails",
         color: .systemPink,
@@ -39,7 +40,7 @@ final class MainViewController: UIViewController {
     private let networkManager: NetworkManager
     
     // MARK: - Private Properties
-    private let cocktails: [Cocktail] = Cocktail.getCocktails()
+    private var cocktails: [Cocktail] = []
     private var filteredCocktails: [Cocktail] = []
     
     private var isSearchBarEmpty: Bool {
@@ -67,6 +68,7 @@ final class MainViewController: UIViewController {
         
         setupUI()
         setupSearchBar()
+        showLoading()
         fetchCocktails()
     }
 
@@ -75,7 +77,7 @@ final class MainViewController: UIViewController {
     private func setupUI() {
         view.backgroundColor = .white
         
-        view.addSubviews(titleLabel, searchBar, cocktailsTable)
+        view.addSubviews(titleLabel, searchBar, cocktailsTable, activityIndicator)
         titleLabel.textAlignment = .center
         
         cocktailsTable.dataSource = self
@@ -97,6 +99,9 @@ final class MainViewController: UIViewController {
             make.top.equalTo(searchBar.snp.bottom)
             make.horizontalEdges.equalToSuperview().inset(Drawing.horizontalInset)
             make.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom)
+        }
+        activityIndicator.snp.makeConstraints { make in
+            make.center.equalToSuperview()
         }
     }
     
@@ -149,14 +154,51 @@ final class MainViewController: UIViewController {
     
     // MARK: - Network
     func fetchCocktails() {
-        NetworkManager.shared.fetchCocktails { result in
-            switch result {
-            case .success(let string):
-                print(string)
-            case .failure(let error):
-                print(error)
+        NetworkManager.shared.fetchCocktails { [weak self] result in
+            self?.hideLoading()
+            
+            DispatchQueue.main.async {
+                switch result {
+                case .success(let givenCocktails):
+                    self?.cocktails = givenCocktails
+                    self?.cocktailsTable.reloadData()
+                case .failure(let error):
+                    print("‼️ERROR: \(error)")
+                    self?.showFailAlert()
+                }
             }
         }
+    }
+    
+    private func showLoading() {
+        DispatchQueue.main.async {
+            self.activityIndicator.startAnimating()
+            self.cocktailsTable.isHidden = true
+        }
+    }
+    
+    private func hideLoading() {
+        DispatchQueue.main.async {
+            self.activityIndicator.stopAnimating()
+            self.cocktailsTable.isHidden = false
+        }
+    }
+    
+    private func showFailAlert() {
+        let alert = UIAlertController(
+            title: "Ooops",
+            message: """
+            Something went wrong with Internet or Server.
+            But we can show you our saved recipes!
+            """,
+            preferredStyle: .alert
+        )
+        let seeRecipesAction = UIAlertAction(title: "See saved recipes", style: .destructive) { [weak self] _ in
+            self?.cocktails = Cocktail.getCocktails()
+            self?.cocktailsTable.reloadData()
+        }
+        alert.addAction(seeRecipesAction)
+        present(alert, animated: true)
     }
     
     // MARK: - Actions
